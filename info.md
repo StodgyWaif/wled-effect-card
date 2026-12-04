@@ -1,3 +1,3 @@
 # WLED Effect Card
 
-Select WLED effects directly from a Home Assistant dashboard. The card automatically loads the effect list from a WLED light entity and includes a native visual configuration editor.
+Select WLED effects directly from a Home Assistant dashboard. Includes automatic effect discovery, a native visual editor, responsive menu positioning, and keyboard accessibility.

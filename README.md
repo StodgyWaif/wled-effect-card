@@ -51,6 +51,28 @@ Use a WLED light entity whose state attributes contain `effect_list`.
 
 Copy `wled-effect-card.js` to `/config/www/`, then register `/local/wled-effect-card.js` as a JavaScript module under **Settings > Dashboards > Resources**.
 
+## Compatibility
+
+- Home Assistant: current supported releases
+- WLED: entities exposed by the official Home Assistant WLED integration with an `effect_list` attribute
+- HACS/Marketplace: Dashboard plugin
+
+## Troubleshooting
+
+### Duplicate resources
+
+Do not load both manual and HACS copies. When installed through HACS, keep only:
+
+```text
+/hacsfiles/wled-effect-card/wled-effect-card.js
+```
+
+Remove resources such as `/local/wled-effect-card.js`, then restart Home Assistant and clear the frontend cache.
+
+### Entity requirements
+
+Choose a WLED `light` entity with an `effect_list` attribute. Selecting an effect calls `light.turn_on`, so choosing an effect will also turn on an inactive light.
+
 ## License
 
 MIT

@@ -1,4 +1,4 @@
-const WLED_EFFECT_CARD_VERSION = "1.1.1";
+const WLED_EFFECT_CARD_VERSION = "1.2.0";
 
 console.info(
   `%c WLED-EFFECT-CARD %c ${WLED_EFFECT_CARD_VERSION} `,
@@ -58,7 +58,7 @@ class WledEffectCard extends HTMLElement {
         .effect-row.open .arrow-circle ha-icon { transform: rotate(180deg); }
         .effect-menu { position: absolute; z-index: 9999; top: calc(100% - 8px); right: 0; display: none; width: min(320px, calc(100vw - 32px)); max-height: min(75vh, 760px); box-sizing: border-box; padding: 10px 0; overflow-x: hidden; overflow-y: auto; color: var(--primary-text-color); background: var(--card-background-color, #ffffff); border: 1px solid var(--divider-color, rgba(0,0,0,.12)); border-radius: 28px; box-shadow: 0 5px 5px -3px rgba(0,0,0,.2), 0 8px 10px 1px rgba(0,0,0,.14), 0 3px 14px 2px rgba(0,0,0,.12); overscroll-behavior: contain; scrollbar-width: thin; }
         .effect-menu.open { display: block; }
-        .effect-option { display: flex; align-items: center; width: 100%; min-height: 48px; box-sizing: border-box; padding: 10px 22px; color: var(--primary-text-color); background: transparent; border: 0; font-family: inherit; font-size: 14px; font-weight: 400; line-height: 20px; text-align: left; cursor: pointer; outline: none; }
+        .effect-option { display: flex; align-items: center; width: 100%; min-height: 48px; box-sizing: border-box; padding: 10px 22px; color: var(--primary-text-color); background: transparent; border: 0; font-family: inherit; font-size: 14px; font-weight: 400; line-height: 20px; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer; outline: none; }
         .effect-option:hover, .effect-option:focus-visible { background: var(--secondary-background-color, rgba(0,0,0,.06)); }
         .effect-option.selected { color: var(--primary-color, #03a9f4); background: var(--secondary-background-color, rgba(3,169,244,.12)); background: color-mix(in srgb, var(--primary-color, #03a9f4) 12%, transparent); font-weight: 500; }
         .effect-option.selected::before { width: 4px; height: 24px; margin-right: 12px; margin-left: -14px; background: var(--primary-color, #03a9f4); border-radius: 2px; content: ""; }
@@ -69,12 +69,12 @@ class WledEffectCard extends HTMLElement {
         @media (max-width: 500px) { .effect-menu { right: 0; width: min(320px, calc(100vw - 24px)); max-height: min(70vh, 650px); } }
       </style>
       <div class="effect-wrapper">
-        <div class="effect-row" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Select WLED effect">
+        <div class="effect-row" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-controls="wled-effect-menu" aria-label="Select WLED effect">
           <div class="icon-circle"><ha-icon></ha-icon></div>
           <div class="effect-name"></div>
           <div class="arrow-circle"><ha-icon icon="mdi:chevron-down"></ha-icon></div>
         </div>
-        <div class="effect-menu" role="listbox" aria-label="WLED effects"></div>
+        <div class="effect-menu" id="wled-effect-menu" role="listbox" aria-label="WLED effects"></div>
         <div class="status" aria-live="polite"></div>
       </div>`;
     this.appendChild(this._card);
@@ -107,7 +107,8 @@ class WledEffectCard extends HTMLElement {
     if (!effects.length) return this._setUnavailable("This entity does not provide an effect list");
     const signature = JSON.stringify(effects);
     if (signature !== this._listSignature) { this._renderOptions(effects); this._listSignature = signature; }
-    this._currentEffect = currentEffect;
+    this._currentEffect = this._pendingEffect || currentEffect;
+    if (this._pendingEffect && currentEffect === this._pendingEffect) this._pendingEffect = undefined;
     this._updateSelectedOption();
     this._row.classList.remove("disabled");
     this._row.setAttribute("tabindex", "0");
@@ -118,6 +119,7 @@ class WledEffectCard extends HTMLElement {
 
   _renderOptions(effects) {
     this._menu.replaceChildren();
+    this._optionId = 0;
     for (const effect of effects) {
       const button = document.createElement("button");
       button.type = "button";
@@ -125,6 +127,7 @@ class WledEffectCard extends HTMLElement {
       button.textContent = effect;
       button.dataset.effect = effect;
       button.setAttribute("role", "option");
+      button.id = `wled-effect-${this._optionId++}`;
       button.addEventListener("click", (event) => { event.stopPropagation(); this._selectEffect(effect); });
       this._menu.appendChild(button);
     }
@@ -135,6 +138,7 @@ class WledEffectCard extends HTMLElement {
       const selected = option.dataset.effect === this._currentEffect;
       option.classList.toggle("selected", selected);
       option.setAttribute("aria-selected", String(selected));
+      if (selected) this._row.setAttribute("aria-activedescendant", option.id);
     }
   }
 
@@ -142,11 +146,23 @@ class WledEffectCard extends HTMLElement {
   _openMenu() {
     if (!this._menu || this._row.classList.contains("disabled")) return;
     this._menuOpen = true;
+    this._positionMenu();
     this._menu.classList.add("open");
     this._row.classList.add("open");
     this._row.setAttribute("aria-expanded", "true");
     requestAnimationFrame(() => this._menu.querySelector(".effect-option.selected")?.scrollIntoView({ block: "nearest" }));
   }
+
+  _positionMenu() {
+    const rect = this._row.getBoundingClientRect();
+    const below = window.innerHeight - rect.bottom - 12;
+    const above = rect.top - 12;
+    const openUp = below < 280 && above > below;
+    this._menu.style.top = openUp ? "auto" : "calc(100% - 8px)";
+    this._menu.style.bottom = openUp ? "calc(100% - 8px)" : "auto";
+    this._menu.style.maxHeight = `${Math.max(160, Math.min(760, openUp ? above : below))}px`;
+  }
+
   _closeMenu() {
     if (!this._menu || !this._row) return;
     this._menuOpen = false;
@@ -170,6 +186,7 @@ class WledEffectCard extends HTMLElement {
 
   async _selectEffect(effect) {
     if (!this._hass || !effect) return;
+    this._pendingEffect = effect;
     const options = this._menu.querySelectorAll(".effect-option");
     for (const option of options) option.disabled = true;
     try {
@@ -177,9 +194,11 @@ class WledEffectCard extends HTMLElement {
       this._currentEffect = effect;
       this._updateSelectedOption();
       this._closeMenu();
+      this._status.textContent = `Effect changed to ${effect}`;
       this._row.focus();
     } catch (error) {
       console.error("WLED Effect Card:", error);
+      this._pendingEffect = undefined;
       this._status.textContent = "Unable to apply the selected effect";
       this._status.classList.add("error");
     } finally {
