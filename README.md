@@ -6,7 +6,7 @@ The card automatically reads the selected light entity's `effect_list` attribute
 
 ## Preview
 
-![WLED Effect Card showing the effect selector](images/wled-effect-card.png)
+![WLED Effect Card preview](images/wled-effect-card.png)
 
 ## Features
 
