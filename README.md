@@ -4,6 +4,10 @@ A compact Home Assistant dashboard card for selecting effects exposed by the Hom
 
 The card automatically reads the selected light entity's `effect_list` attribute.
 
+## Preview
+
+![WLED Effect Card showing the effect selector](images/wled-effect-card.png)
+
 ## Features
 
 - Automatically discovers WLED effects
