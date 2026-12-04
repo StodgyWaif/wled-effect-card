@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.3]
+
+### Fixed
+
+- Sends effect changes through Home Assistant WebSocket `call_service`, matching Developer Tools Actions
+- Adds console diagnostics and visible service-call error details
+
 ## [1.2.2]
 
 ### Fixed

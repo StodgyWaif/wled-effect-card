@@ -1,4 +1,4 @@
-const WLED_EFFECT_CARD_VERSION = "1.2.2";
+const WLED_EFFECT_CARD_VERSION = "1.2.3";
 
 console.info(
   `%c WLED-EFFECT-CARD %c ${WLED_EFFECT_CARD_VERSION} `,
@@ -173,14 +173,25 @@ class WledEffectCard extends HTMLElement {
     const options = this._menu.querySelectorAll(".effect-option");
     for (const option of options) option.disabled = true;
     try {
-      await this._hass.callService("light", "turn_on", { entity_id: this._config.entity, effect });
+      console.debug("WLED Effect Card: requesting effect", {
+        entity: this._config.entity,
+        effect
+      });
+      await this._hass.callWS({
+        type: "call_service",
+        domain: "light",
+        service: "turn_on",
+        target: { entity_id: this._config.entity },
+        service_data: { effect },
+        return_response: false
+      });
       this._currentEffect = effect;
       this._updateSelectedOption();
       this._closeMenu();
       this._row.focus();
     } catch (error) {
       console.error("WLED Effect Card:", error);
-      this._status.textContent = "Unable to apply the selected effect";
+      this._status.textContent = `Unable to apply ${effect}: ${error?.message || error}`;
       this._status.classList.add("error");
     } finally {
       for (const option of options) option.disabled = false;
