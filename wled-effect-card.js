@@ -1,4 +1,4 @@
-const WLED_EFFECT_CARD_VERSION = "1.2.4";
+const WLED_EFFECT_CARD_VERSION = "1.2.5";
 
 console.info(
   `%c WLED-EFFECT-CARD %c ${WLED_EFFECT_CARD_VERSION} `,
@@ -21,7 +21,9 @@ class WledEffectCard extends HTMLElement {
 
   connectedCallback() {
     this._outsideClickHandler = (event) => {
-      if (this._menuOpen && !this.contains(event.target)) this._closeMenu();
+      const path = typeof event.composedPath === "function" ? event.composedPath() : [];
+      const insideCard = path.includes(this) || this.contains(event.target);
+      if (this._menuOpen && !insideCard) this._closeMenu();
     };
     this._escapeHandler = (event) => {
       if (event.key === "Escape" && this._menuOpen) {
@@ -29,12 +31,12 @@ class WledEffectCard extends HTMLElement {
         this._row?.focus();
       }
     };
-    document.addEventListener("pointerdown", this._outsideClickHandler);
+    document.addEventListener("click", this._outsideClickHandler);
     document.addEventListener("keydown", this._escapeHandler);
   }
 
   disconnectedCallback() {
-    document.removeEventListener("pointerdown", this._outsideClickHandler);
+    document.removeEventListener("click", this._outsideClickHandler);
     document.removeEventListener("keydown", this._escapeHandler);
   }
 
@@ -56,9 +58,9 @@ class WledEffectCard extends HTMLElement {
         .arrow-circle ha-icon { --mdc-icon-size: 24px; transition: transform 160ms ease; }
         .effect-row.open .arrow-circle { color: var(--text-primary-color, #ffffff); background: var(--primary-color, #03a9f4); }
         .effect-row.open .arrow-circle ha-icon { transform: rotate(180deg); }
-        .effect-menu { position: absolute; z-index: 9999; top: calc(100% - 8px); right: 0; display: none; width: min(320px, calc(100vw - 32px)); max-height: min(75vh, 760px); box-sizing: border-box; padding: 10px 0; overflow-x: hidden; overflow-y: auto; color: var(--primary-text-color); background: var(--card-background-color, #ffffff); border: 1px solid var(--divider-color, rgba(0,0,0,.12)); border-radius: 28px; box-shadow: 0 5px 5px -3px rgba(0,0,0,.2), 0 8px 10px 1px rgba(0,0,0,.14), 0 3px 14px 2px rgba(0,0,0,.12); overscroll-behavior: contain; scrollbar-width: thin; }
+        .effect-menu { position: absolute; z-index: 9999; top: calc(100% - 8px); right: 0; display: none; width: min(320px, calc(100vw - 32px)); max-height: min(75vh, 760px); box-sizing: border-box; padding: 10px 0; overflow-x: hidden; overflow-y: auto; color: var(--primary-text-color); background: var(--card-background-color, #ffffff); border: 1px solid var(--divider-color, rgba(0,0,0,.12)); border-radius: 28px; box-shadow: 0 5px 5px -3px rgba(0,0,0,.2), 0 8px 10px 1px rgba(0,0,0,.14), 0 3px 14px 2px rgba(0,0,0,.12); overscroll-behavior: contain; scrollbar-width: thin; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
         .effect-menu.open { display: block; }
-        .effect-option { display: flex; align-items: center; width: 100%; min-height: 48px; box-sizing: border-box; padding: 10px 22px; color: var(--primary-text-color); background: transparent; border: 0; font-family: inherit; font-size: 14px; font-weight: 400; line-height: 20px; text-align: left; cursor: pointer; outline: none; }
+        .effect-option { display: flex; align-items: center; width: 100%; min-height: 48px; box-sizing: border-box; padding: 10px 22px; color: var(--primary-text-color); background: transparent; border: 0; font-family: inherit; font-size: 14px; font-weight: 400; line-height: 20px; text-align: left; cursor: pointer; touch-action: manipulation; outline: none; }
         .effect-option:hover, .effect-option:focus-visible { background: var(--secondary-background-color, rgba(0,0,0,.06)); }
         .effect-option.selected { color: var(--primary-color, #03a9f4); background: var(--secondary-background-color, rgba(3,169,244,.12)); background: color-mix(in srgb, var(--primary-color, #03a9f4) 12%, transparent); font-weight: 500; }
         .effect-option.selected::before { width: 4px; height: 24px; margin-right: 12px; margin-left: -14px; background: var(--primary-color, #03a9f4); border-radius: 2px; content: ""; }
@@ -93,7 +95,7 @@ class WledEffectCard extends HTMLElement {
         this._focusSelectedOption();
       }
     });
-    this._menu.addEventListener("pointerdown", (event) => {
+    this._menu.addEventListener("click", (event) => {
       const option = event.target.closest(".effect-option");
       if (!option || option.disabled) return;
       event.preventDefault();

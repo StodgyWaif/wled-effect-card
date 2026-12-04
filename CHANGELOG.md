@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.5]
+
+### Fixed
+
+- Prevents the effect menu from closing prematurely on phones
+- Uses `click` for touch-compatible option selection and outside dismissal
+- Uses `composedPath()` to distinguish inside and outside taps reliably
+- Preserves vertical touch scrolling in long effect lists
+
 ## [1.2.4]
 
 ### Fixed
