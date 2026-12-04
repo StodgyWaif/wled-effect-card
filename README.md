@@ -1,2 +1,51 @@
-# wled-effect-card
+# WLED Effect Card
+
 A compact Home Assistant dashboard card for selecting effects exposed by the Home Assistant WLED integration.
+
+The card automatically reads the selected light entity's `effect_list` attribute.
+
+## Features
+
+- Automatically discovers WLED effects
+- Home Assistant-style tile appearance
+- Rounded, scrollable effect menu
+- Highlights the active effect
+- Responds to external effect changes
+- Keyboard navigation
+- Light and dark theme support
+- No backend integration required
+
+## HACS installation
+
+1. Open HACS.
+2. Open the three-dot menu and select **Custom repositories**.
+3. Add this repository URL and choose **Dashboard**.
+4. Install **WLED Effect Card**.
+5. Refresh Home Assistant.
+
+## Configuration
+
+```yaml
+type: custom:wled-effect-card
+entity: light.wled_segment_1
+name: Effect
+icon: mdi:creation
+```
+
+Use a WLED light entity whose state attributes contain `effect_list`.
+
+## Options
+
+| Option | Required | Default | Description |
+|---|---:|---|---|
+| `entity` | Yes | None | WLED light entity containing `effect_list` |
+| `name` | No | `Effect` | Label shown on the card |
+| `icon` | No | `mdi:creation` | Icon shown on the card |
+
+## Manual installation
+
+Copy `wled-effect-card.js` to `/config/www/`, then register `/local/wled-effect-card.js` as a JavaScript module under **Settings > Dashboards > Resources**.
+
+## License
+
+MIT
