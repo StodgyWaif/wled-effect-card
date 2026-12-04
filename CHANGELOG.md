@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.2]
+
+### Fixed
+
+- Restored the last known-good v1.1.1 effect-selection implementation
+- Rolled back the v1.2.0 and v1.2.1 runtime selection changes
+- Retained the native visual configuration editor
+
 ## [1.2.1]
 
 ### Fixed
