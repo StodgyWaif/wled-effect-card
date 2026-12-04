@@ -14,7 +14,7 @@ The card automatically reads the selected light entity's `effect_list` attribute
 - Keyboard navigation
 - Light and dark theme support
 - No backend integration required
-- Native Home Assistant visual configuration editor
+- Native Home Assistant visual configuration editor compatible with current Home Assistant releases
 
 ## HACS installation
 

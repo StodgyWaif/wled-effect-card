@@ -1,4 +1,4 @@
-const WLED_EFFECT_CARD_VERSION = "1.1.0";
+const WLED_EFFECT_CARD_VERSION = "1.1.1";
 
 console.info(
   `%c WLED-EFFECT-CARD %c ${WLED_EFFECT_CARD_VERSION} `,
@@ -200,19 +200,8 @@ class WledEffectCard extends HTMLElement {
 
   getCardSize() { return 1; }
   getGridOptions() { return { columns: 12, rows: 1, min_columns: 3, min_rows: 1 }; }
-  static getConfigForm() {
-    return {
-      schema: [
-        { name: "entity", required: true, selector: { entity: { filter: { domain: "light" } } } },
-        { name: "name", selector: { text: {} } },
-        { name: "icon", selector: { icon: {} } }
-      ],
-      computeLabel: (schema) => ({
-        entity: "WLED light entity",
-        name: "Name",
-        icon: "Icon"
-      }[schema.name] || schema.name)
-    };
+  static getConfigElement() {
+    return document.createElement("wled-effect-card-editor");
   }
 
   static getStubConfig(hass, entities, entitiesFallback) {
@@ -228,6 +217,77 @@ class WledEffectCard extends HTMLElement {
       icon: "mdi:creation"
     };
   }
+}
+
+class WledEffectCardEditor extends HTMLElement {
+  setConfig(config) {
+    this._config = { name: "Effect", icon: "mdi:creation", ...config };
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+  }
+
+  _render() {
+    if (!this._config || !this._hass) return;
+
+    if (!this._built) {
+      this.innerHTML = `
+        <style>
+          .editor { display: grid; gap: 16px; padding: 8px 0; }
+          ha-entity-picker, ha-textfield, ha-icon-picker { width: 100%; }
+          .helper { margin-top: -10px; color: var(--secondary-text-color); font-size: 12px; line-height: 18px; }
+        </style>
+        <div class="editor">
+          <ha-entity-picker class="entity"></ha-entity-picker>
+          <div class="helper">Choose a WLED light entity that exposes an effect list.</div>
+          <ha-textfield class="name" label="Name"></ha-textfield>
+          <ha-icon-picker class="icon" label="Icon"></ha-icon-picker>
+        </div>`;
+
+      this._entity = this.querySelector(".entity");
+      this._name = this.querySelector(".name");
+      this._icon = this.querySelector(".icon");
+
+      this._entity.addEventListener("value-changed", (event) => {
+        this._change("entity", event.detail.value);
+      });
+      this._name.addEventListener("input", (event) => {
+        this._change("name", event.target.value);
+      });
+      this._icon.addEventListener("value-changed", (event) => {
+        this._change("icon", event.detail.value);
+      });
+      this._built = true;
+    }
+
+    this._entity.hass = this._hass;
+    this._entity.label = "WLED light entity";
+    this._entity.value = this._config.entity || "";
+    this._entity.includeDomains = ["light"];
+    this._entity.allowCustomEntity = true;
+    this._name.value = this._config.name ?? "Effect";
+    this._icon.hass = this._hass;
+    this._icon.value = this._config.icon ?? "mdi:creation";
+  }
+
+  _change(key, value) {
+    if (!this._config || this._config[key] === value) return;
+    const config = { ...this._config, [key]: value };
+    if ((key === "name" || key === "icon") && !value) delete config[key];
+    this._config = config;
+    this.dispatchEvent(new CustomEvent("config-changed", {
+      detail: { config },
+      bubbles: true,
+      composed: true
+    }));
+  }
+}
+
+if (!customElements.get("wled-effect-card-editor")) {
+  customElements.define("wled-effect-card-editor", WledEffectCardEditor);
 }
 
 if (!customElements.get("wled-effect-card")) customElements.define("wled-effect-card", WledEffectCard);
