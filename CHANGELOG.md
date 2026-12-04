@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.4]
+
+### Fixed
+
+- Handles effect selection on `pointerdown` before the popover can close
+- Uses delegated menu event handling for dynamically generated options
+- Promotes selection diagnostics to normal console information output
+
 ## [1.2.3]
 
 ### Fixed

@@ -1,4 +1,4 @@
-const WLED_EFFECT_CARD_VERSION = "1.2.3";
+const WLED_EFFECT_CARD_VERSION = "1.2.4";
 
 console.info(
   `%c WLED-EFFECT-CARD %c ${WLED_EFFECT_CARD_VERSION} `,
@@ -93,6 +93,14 @@ class WledEffectCard extends HTMLElement {
         this._focusSelectedOption();
       }
     });
+    this._menu.addEventListener("pointerdown", (event) => {
+      const option = event.target.closest(".effect-option");
+      if (!option || option.disabled) return;
+      event.preventDefault();
+      event.stopPropagation();
+      console.info("WLED Effect Card: option selected", option.dataset.effect);
+      this._selectEffect(option.dataset.effect);
+    });
     this._menu.addEventListener("keydown", (event) => this._handleMenuKeyboard(event));
     this._updateCard();
   }
@@ -125,7 +133,6 @@ class WledEffectCard extends HTMLElement {
       button.textContent = effect;
       button.dataset.effect = effect;
       button.setAttribute("role", "option");
-      button.addEventListener("click", (event) => { event.stopPropagation(); this._selectEffect(effect); });
       this._menu.appendChild(button);
     }
   }
@@ -173,7 +180,7 @@ class WledEffectCard extends HTMLElement {
     const options = this._menu.querySelectorAll(".effect-option");
     for (const option of options) option.disabled = true;
     try {
-      console.debug("WLED Effect Card: requesting effect", {
+      console.info("WLED Effect Card: requesting effect", {
         entity: this._config.entity,
         effect
       });
