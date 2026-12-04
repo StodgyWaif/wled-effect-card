@@ -1,4 +1,4 @@
-const WLED_EFFECT_CARD_VERSION = "1.2.0";
+const WLED_EFFECT_CARD_VERSION = "1.2.1";
 
 console.info(
   `%c WLED-EFFECT-CARD %c ${WLED_EFFECT_CARD_VERSION} `,
@@ -107,8 +107,7 @@ class WledEffectCard extends HTMLElement {
     if (!effects.length) return this._setUnavailable("This entity does not provide an effect list");
     const signature = JSON.stringify(effects);
     if (signature !== this._listSignature) { this._renderOptions(effects); this._listSignature = signature; }
-    this._currentEffect = this._pendingEffect || currentEffect;
-    if (this._pendingEffect && currentEffect === this._pendingEffect) this._pendingEffect = undefined;
+    this._currentEffect = currentEffect;
     this._updateSelectedOption();
     this._row.classList.remove("disabled");
     this._row.setAttribute("tabindex", "0");
@@ -186,11 +185,10 @@ class WledEffectCard extends HTMLElement {
 
   async _selectEffect(effect) {
     if (!this._hass || !effect) return;
-    this._pendingEffect = effect;
     const options = this._menu.querySelectorAll(".effect-option");
     for (const option of options) option.disabled = true;
     try {
-      await this._hass.callService("light", "turn_on", { entity_id: this._config.entity, effect });
+      await this._hass.callService("light", "turn_on", { effect }, { entity_id: this._config.entity });
       this._currentEffect = effect;
       this._updateSelectedOption();
       this._closeMenu();
@@ -198,7 +196,6 @@ class WledEffectCard extends HTMLElement {
       this._row.focus();
     } catch (error) {
       console.error("WLED Effect Card:", error);
-      this._pendingEffect = undefined;
       this._status.textContent = "Unable to apply the selected effect";
       this._status.classList.add("error");
     } finally {

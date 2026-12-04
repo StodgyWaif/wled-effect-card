@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.1]
+
+### Fixed
+
+- Restored reliable WLED effect selection after the v1.2.0 pending-state regression
+- Uses the Home Assistant service target argument for the configured light entity
+
+
 ## [1.2.0]
 
 ### Added
@@ -10,21 +18,6 @@
 - Long effect-name wrapping
 - JavaScript syntax validation in GitHub Actions
 - Duplicate-resource troubleshooting documentation
-
-## [1.1.2]
-
-### Added
-
-- Native Home Assistant visual configuration editor
-- Automatic WLED light suggestion
-- Home Assistant-style effect selector
-- Keyboard navigation
-
-### Fixed
-
-- Duplicate resource installation guidance
-- Visual editor compatibility
-- Active effect synchronization
 
 ## [1.1.1]
 
