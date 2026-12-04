@@ -1,4 +1,4 @@
-const WLED_EFFECT_CARD_VERSION = "1.0.0";
+const WLED_EFFECT_CARD_VERSION = "1.1.0";
 
 console.info(
   `%c WLED-EFFECT-CARD %c ${WLED_EFFECT_CARD_VERSION} `,
@@ -200,11 +200,49 @@ class WledEffectCard extends HTMLElement {
 
   getCardSize() { return 1; }
   getGridOptions() { return { columns: 12, rows: 1, min_columns: 3, min_rows: 1 }; }
-  static getStubConfig() { return { entity: "light.wled_segment_1", name: "Effect", icon: "mdi:creation" }; }
+  static getConfigForm() {
+    return {
+      schema: [
+        { name: "entity", required: true, selector: { entity: { filter: { domain: "light" } } } },
+        { name: "name", selector: { text: {} } },
+        { name: "icon", selector: { icon: {} } }
+      ],
+      computeLabel: (schema) => ({
+        entity: "WLED light entity",
+        name: "Name",
+        icon: "Icon"
+      }[schema.name] || schema.name)
+    };
+  }
+
+  static getStubConfig(hass, entities, entitiesFallback) {
+    const candidates = [...(entities || []), ...(entitiesFallback || [])];
+    const wledLight = candidates.find((id) =>
+      id.startsWith("light.") &&
+      Array.isArray(hass?.states?.[id]?.attributes?.effect_list)
+    );
+    const anyLight = candidates.find((id) => id.startsWith("light."));
+    return {
+      entity: wledLight || anyLight || "light.wled_segment_1",
+      name: "Effect",
+      icon: "mdi:creation"
+    };
+  }
 }
 
 if (!customElements.get("wled-effect-card")) customElements.define("wled-effect-card", WledEffectCard);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((card) => card.type === "wled-effect-card")) {
-  window.customCards.push({ type: "wled-effect-card", name: "WLED Effect Card", description: "Tile-style selector for effects exposed by a WLED light entity.", preview: false });
+  window.customCards.push({
+    type: "wled-effect-card",
+    name: "WLED Effect Card",
+    description: "Select effects exposed by a WLED light entity.",
+    preview: true,
+    documentationURL: "https://github.com/StodgyWaif/wled-effect-card",
+    getEntitySuggestion: (hass, entityId) => {
+      if (!entityId.startsWith("light.")) return null;
+      if (!Array.isArray(hass.states[entityId]?.attributes?.effect_list)) return null;
+      return { config: { type: "custom:wled-effect-card", entity: entityId, name: "Effect", icon: "mdi:creation" } };
+    }
+  });
 }

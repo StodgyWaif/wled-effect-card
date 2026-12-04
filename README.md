@@ -14,6 +14,7 @@ The card automatically reads the selected light entity's `effect_list` attribute
 - Keyboard navigation
 - Light and dark theme support
 - No backend integration required
+- Native Home Assistant visual configuration editor
 
 ## HACS installation
 
@@ -23,7 +24,11 @@ The card automatically reads the selected light entity's `effect_list` attribute
 4. Install **WLED Effect Card**.
 5. Refresh Home Assistant.
 
-## Configuration
+## Visual configuration
+
+Add **WLED Effect Card** from the Home Assistant card picker, then choose the WLED light entity, name, and icon. No YAML is required.
+
+## YAML configuration (optional)
 
 ```yaml
 type: custom:wled-effect-card
