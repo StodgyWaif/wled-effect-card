@@ -20,9 +20,9 @@ A customizable [Home Assistant](https://www.home-assistant.io/) dashboard card f
 
 ## Preview
 
-![WLED Effect Card legacy preview](images/wled-effect-card.png)
+![WLED Effect Card preview](images/wled-effect-card.png)
 
-*Legacy v1.2.x preview. An updated v1.3.0 screenshot will replace this before release.*
+*Screenshot from v1.2.x. This will be updated before the v1.3.0 release.*
 
 ## Installation
 
