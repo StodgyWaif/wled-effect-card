@@ -1,0 +1,111 @@
+name: Prepare GitHub release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag (for example v1.3.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determine release tag
+        id: version
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            tag="$INPUT_TAG"
+          else
+            tag="$REF_NAME"
+          fi
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Use a stable three-part version tag such as v1.3.0."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Check out release tag
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ steps.version.outputs.tag }}
+          fetch-depth: 0
+
+      - name: Verify release is on main
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::Release tag must point to a commit already on main."
+            exit 1
+          fi
+
+      - name: Verify card and metadata
+        env:
+          EXPECTED_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          test -s wled-effect-card.js
+          test -s hacs.json
+          test -s README.md
+          node --check wled-effect-card.js
+          node - <<'NODE'
+          const fs = require('fs');
+          const expected = process.env.EXPECTED_VERSION;
+          const js = fs.readFileSync('wled-effect-card.js', 'utf8');
+          const match = js.match(/WLED_EFFECT_CARD_VERSION\s*=\s*["']([^"']+)["']/);
+          if (!match || match[1] !== expected) {
+            console.error(`Version mismatch: tag=${expected}, JavaScript=${match?.[1] ?? 'missing'}`);
+            process.exit(1);
+          }
+          const hacs = JSON.parse(fs.readFileSync('hacs.json', 'utf8'));
+          if (hacs.filename !== 'wled-effect-card.js') {
+            console.error('hacs.json filename must be wled-effect-card.js');
+            process.exit(1);
+          }
+          console.log(`Verified WLED Effect Card ${expected}`);
+          NODE
+
+      - name: Package release asset
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp wled-effect-card.js dist/wled-effect-card.js
+          sha256sum dist/wled-effect-card.js > dist/SHA256SUMS.txt
+
+      - name: Check release does not already exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::Release $TAG already exists. Refusing to overwrite it."
+            exit 1
+          fi
+
+      - name: Create DRAFT GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" dist/wled-effect-card.js dist/SHA256SUMS.txt \
+            --verify-tag --draft --title "WLED Effect Card $TAG" --generate-notes
+          echo "Draft release created. Review notes and assets, then publish manually."
