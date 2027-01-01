@@ -1,4 +1,4 @@
-    const WLED_EFFECT_CARD_VERSION = "1.3.0-rc.1";
+    const WLED_EFFECT_CARD_VERSION = "1.3.0";
   
     console.info(
       `%c WLED-EFFECT-CARD %c ${WLED_EFFECT_CARD_VERSION} `,
