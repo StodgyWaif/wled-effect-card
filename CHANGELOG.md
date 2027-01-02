@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.3.1
+
+### Fixed
+- Preserve control visibility, labels, icons, ordering, and appearance when WLED entities change in the visual editor.
+- Remove the empty header area when no header content is visible.
+- Correct the separate Power row rendering and align its sizing and corners with the card appearance settings.
+
+### Improved
+- Device selector visibility: Automatic (hidden for a single entity), Always show, or Always hide.
+- Header appearance: Off, Shaded, Outlined, and Accent.
+- Power placement: In header or Separate row, with styling suited to Standard and Filled sliders.
+- Allow clearing default icons for the device selector, Effect, Primary Color, Brightness, Speed, and Intensity controls.
+
+Existing configurations remain supported. No companion integration is required.
+
 ## [1.2.5]
 
 ### Fixed

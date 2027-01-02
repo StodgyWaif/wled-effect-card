@@ -1,4 +1,4 @@
-    const WLED_EFFECT_CARD_VERSION = "1.3.0";
+    const WLED_EFFECT_CARD_VERSION = "1.3.1";
   
     console.info(
       `%c WLED-EFFECT-CARD %c ${WLED_EFFECT_CARD_VERSION} `,
@@ -12,16 +12,13 @@
         if (!config.entity && !devices.length) throw new Error("Choose at least one WLED light entity");
         if (config.entity && !config.entity.startsWith("light.")) throw new Error("The entity must be a light entity");
         if (devices.some(id => typeof id !== "string" || !id.startsWith("light."))) throw new Error("All selectable entities must be lights");
-        const legacy = !Array.isArray(config.entities) || config.entities.length === 0;
-      this._config = { name: "Effect", icon: "mdi:creation", show_current_effect: true, ...config };
-      if (legacy && !config.icon_effect && config.icon) this._config.icon_effect = config.icon;
-      if (legacy) this._config.icon = "mdi:led-strip-variant";
+        this._config = { name: "Effect", icon: "mdi:creation", show_current_effect: true, ...config };
         const allowed = this._availableEntities();
         if (!allowed.includes(this._activeEntity)) this._activeEntity = allowed.includes(config.entity) ? config.entity : allowed[0];
         this._buildCard();
         this._applyControlLayout();
-        this._icon?.setAttribute("icon", this._config.icon_effect || "mdi:creation");
-        this._card?.querySelector(".device-custom-icon")?.setAttribute("icon", this._config.icon || "mdi:led-strip-variant");
+
+
         const titleNode = this._card.querySelector(".device-header-title");
         const title = typeof this._config.header_title === "string" ? this._config.header_title.trim() : "";
         titleNode.textContent = title;
@@ -324,6 +321,10 @@
             .bubble-mode .control output { position: absolute; right: 18px; z-index: 1; font-weight: 600; pointer-events: none; }
             .bubble-mode .control .bubble-icon { position: absolute; left: 6px; top: 5px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--card-background-color, #fff); z-index: 1; pointer-events: none; }
             .control .bubble-fill, .control .bubble-icon { display: none; }
+            .bubble-mode .control.icon-cleared .bubble-icon, .control.icon-cleared .bubble-icon,
+            .bubble-mode .primary-color-row .color-icon.icon-cleared, .primary-color-row .color-icon.icon-cleared { display: none !important; }
+            .bubble-mode .control.icon-cleared .bubble-label { left: 12px; }
+
             .bubble-mode .control .bubble-fill, .bubble-mode .control .bubble-icon { display: grid; }
             .bubble-mode .primary-color-row { position: relative; min-height: 54px; margin: 10px 8px 0; border-radius: 28px; overflow: hidden; background: linear-gradient(to right, red, yellow, lime, cyan, blue, magenta, red); }
             .bubble-mode .primary-color-row .color-label { position: relative; z-index: 1; padding-left: 64px; font-weight: 600; pointer-events: none; color: #111; }
@@ -403,6 +404,34 @@
               background: var(--card-background-color, #fff); box-sizing: border-box;
             }
             .device-header { order: 0; margin: 0 8px; padding: 10px; border: 1px solid var(--divider-color); border-radius: 14px; background: var(--secondary-background-color, #eef2f5); min-width: 0; }
+            .device-header.header-plain { background: transparent; border-color: transparent; padding: 0; }
+            .device-header.header-outline { background: var(--card-background-color, #fff); }
+            .device-header.header-off { border: 0; background: transparent; padding: 0; }
+            .device-header.header-empty { display: none; }
+            .power-control.power-separate { order: 1; margin: 0 8px; padding: 0 8px; min-height: 46px; border: 1px solid var(--divider-color); border-radius: 14px; background: var(--card-background-color, #fff); justify-content: space-between; }
+            .power-control.power-separate > span { display: inline-flex; align-items: center; }
+            .power-control.power-separate .power-toggle { margin-left: auto; }
+            /* Keep the standalone Power row aligned with the other selectors. */
+            .power-control.power-separate { min-height: 46px; padding: 3px 8px 3px 12px; box-sizing: border-box; }
+            .power-control.power-separate .power-toggle { min-height: 34px; height: 34px; min-width: 46px; padding: 5px 10px; font-size: 13px; border-radius: 9px; }
+            ha-card.squared-mode .power-control.power-separate { border-radius: 6px !important; }
+            ha-card.squared-mode .power-control.power-separate .power-toggle { border-radius: 6px !important; }
+            /* Standalone Power is a compact control row, not another dropdown. */
+            .power-control.power-separate { border: 0; border-left: 4px solid var(--primary-color, #03a9f4); background: var(--secondary-background-color, #e9edf0); padding: 4px 8px 4px 12px; }
+            .power-control.power-separate .power-toggle { background: var(--card-background-color, #fff); border: 1px solid var(--divider-color); }
+            .power-control.power-separate .power-toggle[aria-pressed="true"] { background: color-mix(in srgb, var(--primary-color, #03a9f4) 15%, var(--card-background-color, #fff)); }
+            .device-header.header-accent { background: color-mix(in srgb, var(--primary-color, #03a9f4) 13%, var(--card-background-color, #fff)); border: 1px solid color-mix(in srgb, var(--primary-color, #03a9f4) 42%, var(--divider-color)); border-left: 4px solid var(--primary-color, #03a9f4); }
+            .device-header.header-accent .device-picker { border-color: color-mix(in srgb, var(--primary-color, #03a9f4) 30%, var(--divider-color)); }
+            ha-card.squared-mode .device-header.header-accent { border-radius: 6px !important; }
+            /* Flat accent styling: remove the raised-looking thick left edge. */
+            .device-header.header-accent { border-left-width: 1px; box-shadow: none; }
+            .power-control.power-separate { border: 0; border-left: 0; box-shadow: none; background: transparent; padding-left: 12px; }
+            ha-card.bubble-mode .power-control.power-separate { background: var(--secondary-background-color, #e9edf0); }
+            .power-control.power-separate .power-toggle { box-shadow: none; }
+
+
+
+
             .device-header-title { display: none; margin: 0 0 8px 2px; font-size: 15px; font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
             .device-header-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
             .device-header-row > .device-wrapper { display: block; flex: 1 1 auto; min-width: 0; margin: 0; width: auto; }
@@ -670,7 +699,7 @@
         sliderContainer.remove();
         this._applyControlLayout();
         this._icon.setAttribute("icon", this._config.icon_effect || "mdi:creation");
-        this._card.querySelector(".device-custom-icon")?.setAttribute("icon", this._config.icon || "mdi:led-strip-variant");
+
         this._name.textContent = this._config.name;
         this._row.addEventListener("click", () => { if (!this._row.classList.contains("disabled")) this._toggleMenu(); });
         this._row.addEventListener("keydown", (event) => {
@@ -685,7 +714,7 @@
           if (!option || option.disabled) return;
           event.preventDefault();
           event.stopPropagation();
-
+          console.info("WLED Effect Card: option selected", option.dataset.effect);
           this._selectEffect(option.dataset.effect);
         });
         this._menu.addEventListener("keydown", (event) => this._handleMenuKeyboard(event));
@@ -711,34 +740,50 @@
         // Effect is optional, but visible by default for existing configurations.
         if (nodes.effect) nodes.effect.style.display = this._config.show_effect === false ? "none" : "";
         if (this._config.show_effect === false) this._closeMenu();
-        this._card.querySelector(".device-header").style.order = "0";
+        const header = this._card.querySelector(".device-header");
+        const wrapper = this._card.querySelector(".effect-wrapper");
+        const power = nodes.power;
+        const placement = this._config.power_placement === "separate" ? "separate" : "header";
+        if (placement === "separate") {
+          wrapper.append(power);
+          power.classList.add("power-separate");
+        } else {
+          header.querySelector(".device-header-row").append(power);
+          power.classList.remove("power-separate");
+        }
+        header.style.order = "0";
         const label = (id, fallback) => {
           const custom = this._config[`label_${id}`];
           return typeof custom === "string" && custom.trim() ? custom.trim() : fallback;
         };
         this._labelFor = label;
-        const setIcon = (id, selector, fallback) => {
-          const host = this._card.querySelector(selector);
-          if (!host) return;
-          const custom = this._config[`icon_${id}`];
-          if (typeof custom !== "string" || !custom.trim()) {
-            if (id === "effect") host.setAttribute("icon", fallback);
-            else if (id === "color") host.textContent = "🎨";
-            else if (["brightness", "speed", "intensity"].includes(id)) host.textContent = ({ brightness: "☀", speed: "◉", intensity: "◈" })[id];
-            else host.replaceChildren();
-            return;
+        const iconValue = (key, fallback) => Object.prototype.hasOwnProperty.call(this._config, key)
+          ? String(this._config[key] ?? "").trim() : fallback;
+        const deviceIcon = this._card.querySelector(".device-custom-icon");
+        const deviceChoice = iconValue("icon", "mdi:led-strip-variant");
+        if (deviceIcon) {
+          deviceIcon.style.display = deviceChoice ? "" : "none";
+          if (deviceChoice) deviceIcon.setAttribute("icon", deviceChoice);
+        }
+        const defaults = { effect: "mdi:creation", color: "mdi:palette", brightness: "mdi:white-balance-sunny", speed: "mdi:speedometer", intensity: "mdi:contrast" };
+        for (const id of Object.keys(defaults)) {
+          const choice = iconValue(`icon_${id}`, defaults[id]);
+          const host = this._card.querySelector(id === "effect" ? ".icon-circle ha-icon" : id === "color" ? ".color-icon" : `.control.${id} .bubble-icon`);
+          if (!host) continue;
+          if (id === "effect") {
+            host.parentElement.style.display = choice ? "" : "none";
+            if (choice) host.setAttribute("icon", choice);
+          } else if (id === "color") {
+            host.classList.toggle("icon-cleared", !choice);
+            host.replaceChildren();
+            if (choice) { const icon = document.createElement("ha-icon"); icon.setAttribute("icon", choice); host.append(icon); }
+          } else {
+            const row = this._card.querySelector(`.control.${id}`);
+            row.classList.toggle("icon-cleared", !choice);
+            row.classList.toggle("custom-icon", Boolean(choice) && Object.prototype.hasOwnProperty.call(this._config, `icon_${id}`));
+            host.replaceChildren();
+            if (choice) { const icon = document.createElement("ha-icon"); icon.setAttribute("icon", choice); host.append(icon); }
           }
-          if (id === "effect") host.setAttribute("icon", custom);
-          else {
-            const icon = document.createElement("ha-icon"); icon.setAttribute("icon", custom);
-            host.replaceChildren(icon);
-          }
-        };
-        setIcon("effect", ".icon-circle ha-icon", "mdi:creation");
-        setIcon("color", ".color-icon", "");
-        for (const id of ["brightness", "speed", "intensity"]) {
-          setIcon(id, `.control.${id} .bubble-icon`, "");
-          this._card.querySelector(`.control.${id}`).classList.toggle("custom-icon", Boolean(this._config[`icon_${id}`]));
         }
         for (const id of ["preset", "power"]) {
           const host = this._card.querySelector(id === "power" ? ".power-control > span" : `.${id}-trigger`);
@@ -763,8 +808,10 @@
         const available = this._availableEntities();
         if (!available.includes(this._activeEntity)) this._activeEntity = available[0];
         // The device selector is the primary header control, even for one device.
-        const showPicker = available.length > 0;
+        const showPicker = this._config.device_selector_mode === "show" ||
+          (this._config.device_selector_mode !== "hide" && available.length > 1);
         this._deviceWrapper.style.display = showPicker ? "block" : "none";
+        this._devicePicker?.setAttribute("tabindex", showPicker ? "0" : "-1");
         if (!showPicker) this._closeDeviceMenu();
         const signatureDevices = JSON.stringify(available.map(id => [id, this._hass.states[id]?.attributes?.friendly_name || id]));
         if (this._deviceSignature !== signatureDevices) {
@@ -864,6 +911,16 @@
         const lightState = this._hass.states[this._activeEntity];
         const availableLight = lightState && !["unavailable", "unknown"].includes(lightState.state);
         this._powerRow.style.display = this._config.show_power === true && availableLight ? "flex" : "none";
+        const header = this._card.querySelector(".device-header");
+        const headerStyle = ["off", "outline", "shaded", "accent"].includes(this._config.header_style) ? this._config.header_style : "shaded";
+        header.classList.toggle("header-off", headerStyle === "off");
+        header.classList.toggle("header-outline", headerStyle === "outline");
+        header.classList.toggle("header-accent", headerStyle === "accent");
+        header.classList.toggle("header-plain", headerStyle === "off");
+        const hasTitle = Boolean((this._config.header_title || "").trim());
+        const hasHeaderPower = this._config.power_placement !== "separate" && this._powerRow.style.display !== "none";
+        header.classList.toggle("header-empty", !hasTitle && !showPicker && !hasHeaderPower);
+
         if (availableLight) {
           const isOn = lightState.state === "on";
           this._powerButton.textContent = isOn ? "On" : "Off";
@@ -1004,7 +1061,10 @@
         const options = this._menu.querySelectorAll(".effect-option");
         for (const option of options) option.disabled = true;
         try {
-
+          console.info("WLED Effect Card: requesting effect", {
+            entity: this._activeEntity,
+            effect
+          });
           await this._hass.callWS({
             type: "call_service",
             domain: "light",
@@ -1142,7 +1202,7 @@
       }
     }
   
-    class WledEffectCardEditor extends HTMLElement {
+    class WledEffectCardDevEditor extends HTMLElement {
       constructor() {
         super();
         this.attachShadow({ mode: "open" });
@@ -1165,9 +1225,21 @@
         const requested = String(this._config?.control_order || "").split(",").map(x => x.trim().toLowerCase());
         return [...new Set([...requested.filter(x => ids.includes(x)), ...ids])];
       }
+      _commitForm(form, value) {
+        // HA form events can contain a complete (and stale) config snapshot.
+        // Only commit fields owned by this particular form.
+        const keys = new Set(form.schema.map(field => field.name));
+        const patch = {};
+        for (const key of keys) {
+          if (Object.prototype.hasOwnProperty.call(value || {}, key)) patch[key] = value[key];
+        }
+        this._commit(patch);
+      }
       _commit(patch) {
         this._config = { ...this._config, ...patch };
         this._lastIncoming = JSON.stringify(this._config);
+        // Keep every form's source data synchronized with the latest checkbox state.
+        for (const form of this.shadowRoot.querySelectorAll("ha-form")) form.data = this._config;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: { ...this._config } }, bubbles: true, composed: true }));
       }
       _render() {
@@ -1184,11 +1256,12 @@
         form.schema = [
           {name:"entities",selector:{entity:{multiple:true,filter:{domain:"light"}}}},
           {name:"icon",selector:{icon:{}}},
-          {name:"header_title",selector:{text:{}}}
+          {name:"header_title",selector:{text:{}}},
+          {name:"device_selector_mode",selector:{select:{options:[{value:"auto",label:"Automatic (hide for one device)"},{value:"show",label:"Always show"},{value:"hide",label:"Always hide"}],mode:"dropdown"}}}
         ];
-        form.computeLabel = (field) => ({entities:"WLED light entities",icon:"Device selector icon",header_title:"Header title (optional)"})[field.name];
+        form.computeLabel = (field) => ({entities:"WLED light entities",icon:"Device selector icon",header_title:"Header title (optional)",device_selector_mode:"Device selector visibility"})[field.name];
         form.data = this._config;
-        form.addEventListener("value-changed", ev => {ev.stopPropagation(); this._commit(ev.detail.value);});
+        form.addEventListener("value-changed", ev => { ev.stopPropagation(); this._commitForm(form, ev.detail.value); });
         mainBody.append(form); main.append(mainBody); root.append(main);
         const appearance = document.createElement("details");
         const aSummary = document.createElement("summary"); aSummary.textContent="Appearance"; appearance.append(aSummary);
@@ -1196,11 +1269,13 @@
         const aForm = document.createElement("ha-form"); aForm.hass=this._hass;
         aForm.schema = [
           {name:"slider_fill",selector:{select:{options:[{value:"standard",label:"Standard"},{value:"filled",label:"Filled"}],mode:"dropdown"}}},
-          {name:"slider_shape",default:"rounded",selector:{select:{options:[{value:"rounded",label:"Rounded"},{value:"squared",label:"Squared"}],mode:"dropdown"}}}
+          {name:"slider_shape",default:"rounded",selector:{select:{options:[{value:"rounded",label:"Rounded"},{value:"squared",label:"Squared"}],mode:"dropdown"}}},
+          {name:"header_style",selector:{select:{options:[{value:"shaded",label:"Style 1 - Shaded"},{value:"outline",label:"Style 2 - Outlined"},{value:"accent",label:"Style 3 - Accent"},{value:"off",label:"Off - No header box"}],mode:"dropdown"}}},
+          {name:"power_placement",selector:{select:{options:[{value:"header",label:"In header"},{value:"separate",label:"Separate row"}],mode:"dropdown"}}}
         ];
-        aForm.computeLabel = f => ({slider_fill:"Slider appearance",slider_shape:"Corners"})[f.name];
+        aForm.computeLabel = f => ({slider_fill:"Slider appearance",slider_shape:"Corners",header_style:"Header appearance",power_placement:"Power button placement"})[f.name];
         aForm.data=this._config;
-        aForm.addEventListener("value-changed",ev=>{ev.stopPropagation();this._commit(ev.detail.value);});
+        aForm.addEventListener("value-changed",ev=>{ev.stopPropagation();this._commitForm(aForm,ev.detail.value);});
         aBody.append(aForm);appearance.append(aBody);root.append(appearance);
         const controls=document.createElement("details");controls.open=true;
         const cSummary=document.createElement("summary");cSummary.textContent="Controls and arrangement";controls.append(cSummary);
@@ -1232,14 +1307,16 @@
           const eForm=document.createElement("ha-form");eForm.hass=this._hass;
           eForm.schema=[{name:`label_${id}`,selector:{text:{}}},{name:`icon_${id}`,selector:{icon:{}}}];
           eForm.computeLabel=f=>f.name.startsWith("label_")?"Custom label":"Custom icon";
-          eForm.data=this._config;
-          eForm.addEventListener("value-changed",ev=>{ev.stopPropagation();this._commit(ev.detail.value);});
+          const iconDefaults = { effect:"mdi:creation", color:"mdi:palette", brightness:"mdi:white-balance-sunny", speed:"mdi:speedometer", intensity:"mdi:contrast" };
+          eForm.data = id in iconDefaults && !Object.prototype.hasOwnProperty.call(this._config, `icon_${id}`)
+            ? { ...this._config, [`icon_${id}`]: iconDefaults[id] } : this._config;
+          eForm.addEventListener("value-changed",ev=>{ev.stopPropagation();this._commitForm(eForm,ev.detail.value);});
           edit.append(eForm);item.append(edit);body.append(item);
         });
         controls.append(body);root.append(controls);
       }
     }
-    if (!customElements.get("wled-effect-card-editor")) customElements.define("wled-effect-card-editor", WledEffectCardEditor);
+    if (!customElements.get("wled-effect-card-editor")) customElements.define("wled-effect-card-editor", WledEffectCardDevEditor);
 
     if (!customElements.get("wled-effect-card")) customElements.define("wled-effect-card", WledEffectCard);
     window.customCards = window.customCards || [];
@@ -1247,7 +1324,7 @@
       window.customCards.push({
         type: "wled-effect-card",
         name: "WLED Effect Card",
-        description: "Customizable WLED controls for Home Assistant.",
+        description: "Select effects exposed by a WLED light entity.",
         preview: true,
         documentationURL: "https://github.com/StodgyWaif/wled-effect-card",
         getEntitySuggestion: (hass, entityId) => {
