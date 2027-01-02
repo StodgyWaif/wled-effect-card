@@ -44,6 +44,14 @@ Do not register manual and HACS production copies simultaneously.
 
 The visual editor has **WLED light entities and card**, **Appearance**, and **Controls and arrangement** sections. All controls are optional, including Effect, which defaults to visible for existing users. The device selector remains at the top.
 
+### v1.3.1 appearance and visibility settings
+
+- **Device selector visibility:** Automatic hides the selector when only one WLED entity is configured. Always show and Always hide override that behavior. When hidden, the first configured entity is used.
+- **Header appearance:** Off, Style 1 - Shaded, Style 2 - Outlined, or Style 3 - Accent. An empty header disappears automatically.
+- **Power button placement:** In header or Separate row. The separate row follows the Standard/Filled slider and Rounded/Squared corner appearance.
+- **Control icons:** Select a custom icon or clear the icon field to hide it. Labels, visibility, and ordering remain configurable.
+
+
 ### Existing configuration (supported)
 
 ```yaml
